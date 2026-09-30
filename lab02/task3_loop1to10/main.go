@@ -7,6 +7,7 @@ func main() {
 
 	for i <= 10 {
 		fmt.Print(i, " ")
+
 		i++
 	}
 

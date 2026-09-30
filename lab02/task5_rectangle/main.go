@@ -3,16 +3,16 @@ package main
 import "fmt"
 
 type Rectangle struct {
-	A float64
-	B float64
+	A float32
+	B float32
 }
 
-func (Rect *Rectangle) Area() float64 {
+func (Rect *Rectangle) Area() float32 {
 	return Rect.A * Rect.B
 }
 
 func main() {
-	var A, B float64
+	var A, B float32
 
 	fmt.Print("Ширина: ")
 	fmt.Scan(&A)
