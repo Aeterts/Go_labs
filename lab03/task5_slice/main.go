@@ -3,7 +3,7 @@ package main
 import "fmt"
 
 func main() {
-	arr := [5]int{10, 20, 30, 40, 50}
+	arr := [5]int{10, 100, 30, 1970, 5560}
 	slice := arr[:]
 
 	fmt.Println("Срез из массива:", slice)
