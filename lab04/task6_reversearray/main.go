@@ -3,15 +3,17 @@ package main
 import "fmt"
 
 func main() {
-	const size = 5
+	const size = 3
 	var arr [size]int
 
-	fmt.Println("Введите 5 чисел:")
+	fmt.Printf("Введите %d чисел(a):", size)
+
 	for i := range arr {
 		fmt.Scan(&arr[i])
 	}
 
 	reversed := make([]int, size)
+
 	for i, v := range arr {
 		reversed[size-1-i] = v
 	}

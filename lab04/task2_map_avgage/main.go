@@ -4,6 +4,7 @@ import "fmt"
 
 func avgAge(m map[string]int) float64 {
 	sum, count := 0, 0
+
 	for _, v := range m {
 		sum += v
 		count++

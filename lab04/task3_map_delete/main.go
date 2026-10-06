@@ -10,6 +10,7 @@ func main() {
 	}
 
 	name := "Олег"
+
 	if _, exists := people[name]; exists {
 		delete(people, name)
 		fmt.Println(name, "удалён из карты")

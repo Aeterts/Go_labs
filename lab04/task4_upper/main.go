@@ -9,7 +9,9 @@ import (
 
 func main() {
 	reader := bufio.NewReader(os.Stdin)
+
 	fmt.Print("Введите строку: ")
+
 	line, _ := reader.ReadString('\n')
 	line = strings.TrimSpace(line)
 
