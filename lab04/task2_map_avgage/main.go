@@ -15,9 +15,9 @@ func avgAge(m map[string]int) float64 {
 
 func main() {
 	people := map[string]int{
-		"Анна":  21,
-		"Олег":  23,
-		"Света": 18,
+		"Анна":     21,
+		"Святогор": 23,
+		"Родион":   18,
 	}
 
 	fmt.Printf("Средний возраст: %.2f\n", avgAge(people))
