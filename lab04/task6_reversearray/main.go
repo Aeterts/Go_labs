@@ -6,7 +6,7 @@ func main() {
 	const size = 3
 	var arr [size]int
 
-	fmt.Printf("Введите %d чисел(a):", size)
+	fmt.Printf("Введите %d чисел(a): ", size)
 
 	for i := range arr {
 		fmt.Scan(&arr[i])
