@@ -8,6 +8,7 @@ func avgAge(m map[string]int) float64 {
 		sum += v
 		count++
 	}
+
 	return float64(sum) / float64(count)
 }
 
