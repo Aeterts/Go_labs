@@ -16,8 +16,11 @@ func main() {
 	total := 0.0
 	for _, f := range figures {
 		area := f.Area()
+
 		fmt.Printf("%.2f\n", area)
+
 		total += area
 	}
+
 	fmt.Printf("Суммарная площадь: %.2f\n", total)
 }
