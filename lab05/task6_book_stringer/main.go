@@ -9,7 +9,7 @@ type Book struct {
 }
 
 func (b Book) String() string {
-	return fmt.Sprintf("«%s» — %s, %d год", b.Title, b.Author, b.Year)
+	return fmt.Sprintf("\"%s\" - %s, %d год", b.Title, b.Author, b.Year)
 }
 
 func main() {
