@@ -14,6 +14,7 @@ func (b Book) String() string {
 
 func main() {
 	b := Book{Title: "Мастер и Маргарита", Author: "М. Булгаков", Year: 1967}
+
 	fmt.Printf("%v\n", b)
 	fmt.Println("Строковое представление:", b.String())
 }

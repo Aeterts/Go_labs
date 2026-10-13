@@ -13,5 +13,6 @@ func (p *Person) Describe() {
 
 func main() {
 	p := Person{FullName: "Алексей Иванов", Age: 21}
+
 	p.Describe()
 }
