@@ -3,21 +3,21 @@ package shapes
 import "math"
 
 type Shape interface {
-	Area() float64
+	Area() float32
 }
 
 type Rectangle struct {
-	A, B float64
+	A, B float32
 }
 
-func (r Rectangle) Area() float64 {
+func (r Rectangle) Area() float32 {
 	return r.A * r.B
 }
 
 type Circle struct {
-	R float64
+	R float32
 }
 
-func (c Circle) Area() float64 {
+func (c Circle) Area() float32 {
 	return math.Pi * c.R * c.R
 }

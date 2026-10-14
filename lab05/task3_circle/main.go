@@ -6,10 +6,10 @@ import (
 )
 
 type Circle struct {
-	Diameter float64
+	Diameter float32
 }
 
-func (c Circle) Area() float64 {
+func (c Circle) Area() float32 {
 	radius := c.Diameter / 2
 
 	return math.Pi * radius * radius

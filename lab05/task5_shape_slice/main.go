@@ -6,6 +6,15 @@ import (
 	"lab05/shapes"
 )
 
+func printAreas(figures []shapes.Shape) {
+
+	for _, f := range figures {
+		area := f.Area()
+
+		fmt.Printf("%.2f\n", area)
+	}
+}
+
 func main() {
 	figures := []shapes.Shape{
 		shapes.Circle{R: 2},
@@ -13,14 +22,5 @@ func main() {
 		shapes.Circle{R: 5},
 	}
 
-	total := 0.0
-	for _, f := range figures {
-		area := f.Area()
-
-		fmt.Printf("%.2f\n", area)
-
-		total += area
-	}
-
-	fmt.Printf("Суммарная площадь: %.2f\n", total)
+	printAreas(figures)
 }

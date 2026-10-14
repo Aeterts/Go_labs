@@ -14,7 +14,7 @@ func (p *Person) Birthday() int {
 }
 
 func main() {
-	p := Person{FullName: "Алексей Иванов", Age: 21}
+	p := Person{FullName: "Алексей Благородов", Age: 21}
 
 	fmt.Println("Возраст до:", p.Age)
 
