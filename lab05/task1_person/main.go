@@ -3,16 +3,16 @@ package main
 import "fmt"
 
 type Person struct {
-	FullName string
-	Age      int
+	Name string
+	Age  int
 }
 
 func (p *Person) Describe() {
-	fmt.Println("Персона:", p.FullName, "| Возраст:", p.Age)
+	fmt.Println("Персона:", p.Name, "| Возраст:", p.Age)
 }
 
 func main() {
-	p := Person{FullName: "Алексей Благородов", Age: 21}
+	p := Person{Name: "Алексей Благородов", Age: 21}
 
 	p.Describe()
 }

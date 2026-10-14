@@ -38,12 +38,12 @@ go run ./task6_book_stringer
 
 ```go
 type Person struct {
-	FullName string
-	Age      int
+	Name string
+	Age  int
 }
 
 func (p *Person) Describe() {
-	fmt.Println("Персона:", p.FullName, "| Возраст:", p.Age)
+	fmt.Println("Персона:", p.Name, "| Возраст:", p.Age)
 }
 ```
 
@@ -75,24 +75,21 @@ func (p *Person) Birthday() int {
 
 ---
 
-## Задание 3 — структура Circle через диаметр (`task3_circle`)
+## Задание 3 — структура Circle (`task3_circle`)
 
 ```go
 type Circle struct {
-	Diameter float32
+	Radius float32
 }
 
 func (c Circle) Area() float32 {
-	radius := c.Diameter / 2
-	return math.Pi * radius * radius
+	return math.Pi * c.Radius * c.Radius
 }
 ```
 
-- Здесь структура хранит **диаметр**, а не радиус — метод `Area()`
-  самостоятельно вычисляет радиус внутри себя (`c.Diameter / 2`) перед тем,
-  как применить формулу `π·r²`. Показывает, что внутреннее представление
-  данных структуры может отличаться от того, что использует формула —
-  главное, чтобы метод возвращал корректный результат.
+- Структура хранит радиус, метод `Area()` применяет формулу `π·r²`.
+- Метод объявлен с получателем-значением (`Circle`), так как данные он не
+  изменяет.
 
 ---
 
@@ -133,15 +130,11 @@ printArea(circ)
 ## Задание 5 — функция по срезу интерфейсов (`task5_shape_slice`)
 
 ```go
-func printAreas(figures []shapes.Shape) float32 {
-	var total float32 = 0.0
+func printAreas(figures []shapes.Shape) {
 	for _, f := range figures {
 		area := f.Area()
-		fmt.Printf("%.2f
-", area)
-		total += area
+		fmt.Printf("%.2f\n", area)
 	}
-	return total
 }
 
 figures := []shapes.Shape{
@@ -149,15 +142,11 @@ figures := []shapes.Shape{
 	shapes.Rectangle{A: 3, B: 3},
 	shapes.Circle{R: 5},
 }
-total := printAreas(figures)
-fmt.Printf("Суммарная площадь: %.2f
-", total)
+printAreas(figures)
 ```
 
 - Функция `printAreas` принимает срез интерфейсов `Shape` и выводит площадь
   каждой фигуры; конкретные типы (`Circle`, `Rectangle`) ей неизвестны.
-- Дополнительно функция возвращает **суммарную площадь** — показывает, что
-  результат метода интерфейса можно использовать в дальнейших вычислениях.
 
 ---
 

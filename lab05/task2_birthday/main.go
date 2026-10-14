@@ -3,8 +3,8 @@ package main
 import "fmt"
 
 type Person struct {
-	FullName string
-	Age      int
+	Name string
+	Age  int
 }
 
 func (p *Person) Birthday() int {
@@ -14,7 +14,7 @@ func (p *Person) Birthday() int {
 }
 
 func main() {
-	p := Person{FullName: "Алексей Благородов", Age: 21}
+	p := Person{Name: "Алексей Благородов", Age: 21}
 
 	fmt.Println("Возраст до:", p.Age)
 

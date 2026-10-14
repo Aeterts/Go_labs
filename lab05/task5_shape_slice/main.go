@@ -7,7 +7,6 @@ import (
 )
 
 func printAreas(figures []shapes.Shape) {
-
 	for _, f := range figures {
 		area := f.Area()
 

@@ -6,17 +6,15 @@ import (
 )
 
 type Circle struct {
-	Diameter float32
+	Radius float32
 }
 
 func (c Circle) Area() float32 {
-	radius := c.Diameter / 2
-
-	return math.Pi * radius * radius
+	return math.Pi * c.Radius * c.Radius
 }
 
 func main() {
-	c := Circle{Diameter: 10}
+	c := Circle{Radius: 5}
 
 	fmt.Printf("Площадь круга: %.2f\n", c.Area())
 }
