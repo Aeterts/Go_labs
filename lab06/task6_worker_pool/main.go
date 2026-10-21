@@ -83,7 +83,7 @@ func readWorkerCount() int {
 }
 
 func main() {
-	lines := loadLines("words.txt")
+	lines := loadLines("wordSS.txt")
 	workerCount := readWorkerCount()
 	jobs := make(chan string)
 	results := make(chan Result)
