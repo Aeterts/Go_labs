@@ -6,13 +6,13 @@ import (
 	"sync"
 )
 
-type Request struct {
+type Req struct {
 	A, B float64
 	Op   byte
-	Resp chan Response
+	Resp chan Resp
 }
 
-type Response struct {
+type Resp struct {
 	Value    float64
 	Err      error
 	ServerID int
@@ -37,19 +37,19 @@ func calculate(a, b float64, op byte) (float64, error) {
 	return 0, fmt.Errorf("неизвестная операция %q", op)
 }
 
-func server(id int, requests <-chan Request, wg *sync.WaitGroup) {
+func server(id int, requests <-chan Req, wg *sync.WaitGroup) {
 	defer wg.Done()
 
 	for req := range requests {
 		value, err := calculate(req.A, req.B, req.Op)
-		req.Resp <- Response{Value: value, Err: err, ServerID: id}
+		req.Resp <- Resp{Value: value, Err: err, ServerID: id}
 	}
 }
 
-func client(id int, req Request, requests chan<- Request, wg *sync.WaitGroup) {
+func client(id int, req Req, requests chan<- Req, wg *sync.WaitGroup) {
 	defer wg.Done()
 
-	req.Resp = make(chan Response)
+	req.Resp = make(chan Resp)
 	requests <- req
 	resp := <-req.Resp
 
@@ -63,7 +63,7 @@ func client(id int, req Request, requests chan<- Request, wg *sync.WaitGroup) {
 }
 
 func main() {
-	requests := make(chan Request)
+	requests := make(chan Req)
 	const servers = 3
 	var serversWG sync.WaitGroup
 
@@ -73,7 +73,7 @@ func main() {
 		go server(i, requests, &serversWG)
 	}
 
-	jobs := []Request{
+	jobs := []Req{
 		{A: 10, B: 4, Op: '+'},
 		{A: 10, B: 4, Op: '-'},
 		{A: 10, B: 4, Op: '*'},
