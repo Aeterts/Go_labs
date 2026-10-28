@@ -109,6 +109,6 @@ func main() {
 	}()
 
 	for r := range results {
-		fmt.Printf("[воркер %d] %s -> %s\n", r.WorkerID, r.Line, r.Reversed)
+		fmt.Printf("[БезЗарплатник %d] %s -> %s\n", r.WorkerID, r.Line, r.Reversed)
 	}
 }
