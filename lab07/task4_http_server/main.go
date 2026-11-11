@@ -20,7 +20,7 @@ func helloHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fmt.Fprintln(w, "Hello from Go HTTP server!")
+	fmt.Fprintln(w, "Алло, Go HTTP сервак готов!")
 }
 
 func dataHandler(w http.ResponseWriter, r *http.Request) {
