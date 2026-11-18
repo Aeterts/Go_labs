@@ -36,13 +36,13 @@ POST и PUT принимают JSON с `name` и `age`.
 | `limit` | Целое число 1-100 | 10 |
 
 ```powershell
-Invoke-RestMethod 'http://localhost:8000/users?name=Ivan&age=20&page=1&limit=10'
+Invoke-RestMethod 'http://localhost:8000/users?name=Mark&age=20&page=1&limit=10'
 ```
 
 Ответ `200 OK`:
 
 ```json
-{"users":[{"id":1,"name":"Ivan","age":20}],"total":1,"page":1,"limit":10}
+{"users":[{"id":1,"name":"Mark","age":20}],"total":1,"page":1,"limit":10}
 ```
 
 `total` - число всех совпадений до разбиения на страницы.
@@ -60,7 +60,7 @@ Invoke-RestMethod http://localhost:8000/users/1
 ## POST /users
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8000/users -ContentType 'application/json' -Body '{"name":"Ivan","age":20}'
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/users -ContentType 'application/json' -Body '{"name":"Gerald","age":20}'
 ```
 
 Ответ `201 Created` - объект с назначенным ID.
@@ -70,7 +70,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/users -ContentType 'ap
 ## PUT /users/{id}
 
 ```powershell
-Invoke-RestMethod -Method Put -Uri http://localhost:8000/users/1 -ContentType 'application/json' -Body '{"name":"Ivan Petrov","age":21}'
+Invoke-RestMethod -Method Put -Uri http://localhost:8000/users/1 -ContentType 'application/json' -Body '{"name":"Van Darkholme","age":21}'
 ```
 
 Полностью заменяет имя и возраст пользователя, сохраняя ID.
