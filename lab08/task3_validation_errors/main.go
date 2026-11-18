@@ -31,6 +31,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	log.Println("PostgreSQL подключена. REST API: http://localhost:8000")
 	log.Fatal(http.ListenAndServe(":8000", routes()))
 }
