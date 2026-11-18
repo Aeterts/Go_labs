@@ -47,16 +47,16 @@ func routes() *http.ServeMux {
 
 	mux.HandleFunc("/users", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "GET, HEAD, POST")
-		respondError(w, http.StatusMethodNotAllowed, "метод не поддерживается")
+		respondError(w, http.StatusMethodNotAllowed, "Не... Так не пойдёт!")
 	})
 
 	mux.HandleFunc("/users/{id}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "GET, HEAD, PUT, DELETE")
-		respondError(w, http.StatusMethodNotAllowed, "метод не поддерживается")
+		respondError(w, http.StatusMethodNotAllowed, "Не... Так не пойдёт!")
 	})
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		respondError(w, http.StatusNotFound, "маршрут не найден")
+		respondError(w, http.StatusNotFound, "Не... Так не пойдёт!")
 	})
 
 	return mux
