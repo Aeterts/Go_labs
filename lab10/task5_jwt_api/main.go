@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"crypto/rsa"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -11,6 +12,9 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"lab10/internal/database"
+	"lab10/internal/users"
 )
 
 type api struct {
@@ -23,7 +27,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-var users = map[string]struct {
+var accounts = map[string]struct {
 	Password string
 	Role     string
 }{
@@ -46,14 +50,18 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
+
 	if err := json.NewDecoder(r.Body).Decode(&creds); err != nil {
 		respondErr(w, http.StatusBadRequest, "некорректный JSON")
+
 		return
 	}
 
-	user, ok := users[creds.Username]
+	user, ok := accounts[creds.Username]
+
 	if !ok || user.Password != creds.Password {
 		respondErr(w, http.StatusUnauthorized, "неверный логин или пароль")
+
 		return
 	}
 
@@ -68,8 +76,10 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
 	signed, err := token.SignedString(a.privateKey)
+
 	if err != nil {
 		respondErr(w, http.StatusInternalServerError, "ошибка подписи токена")
+
 		return
 	}
 
@@ -79,6 +89,7 @@ func (a *api) login(w http.ResponseWriter, r *http.Request) {
 
 func (a *api) parseToken(r *http.Request) (*Claims, error) {
 	scheme, tokenStr, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+
 	if !strings.EqualFold(scheme, "Bearer") || tokenStr == "" {
 		return nil, fmt.Errorf("токен не предоставлен")
 	}
@@ -90,6 +101,7 @@ func (a *api) parseToken(r *http.Request) (*Claims, error) {
 	if err != nil || !token.Valid {
 		return nil, fmt.Errorf("недействительный токен")
 	}
+
 	return claims, nil
 }
 
@@ -99,15 +111,20 @@ func (a *api) withAuth(roles ...string) func(authedHandler) http.HandlerFunc {
 	return func(next authedHandler) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			claims, err := a.parseToken(r)
+
 			if err != nil {
 				w.Header().Set("WWW-Authenticate", "Bearer")
 				respondErr(w, http.StatusUnauthorized, err.Error())
+
 				return
 			}
+
 			if len(roles) > 0 && !containsRole(roles, claims.Role) {
 				respondErr(w, http.StatusForbidden, "недостаточно прав")
+
 				return
 			}
+
 			next(w, r, claims)
 		}
 	}
@@ -119,6 +136,7 @@ func containsRole(roles []string, role string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -133,25 +151,53 @@ func admin(w http.ResponseWriter, r *http.Request, claims *Claims) {
 	})
 }
 
-func newMux() (*http.ServeMux, error) {
+func (a *api) protectUsers(roles ...string) func(http.HandlerFunc) http.HandlerFunc {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return a.withAuth(roles...)(func(w http.ResponseWriter, r *http.Request, _ *Claims) {
+			next(w, r)
+		})
+	}
+}
+
+func newMux(db *sql.DB) (*http.ServeMux, error) {
 	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+
 	if err != nil {
 		return nil, err
 	}
+
 	a := &api{privateKey: privateKey}
 
-	mux := http.NewServeMux()
+	mux := users.NewMux(db, a.protectUsers("admin", "user"), a.protectUsers("admin"))
+
 	mux.HandleFunc("POST /login", a.login)
 	mux.HandleFunc("GET /profile", a.withAuth("admin", "user")(profile))
 	mux.HandleFunc("GET /admin", a.withAuth("admin")(admin))
+
 	return mux, nil
 }
 
 func main() {
-	mux, err := newMux()
-	if err != nil {
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func run() error {
+	db, err := database.Open()
+
+	if err != nil {
+		return err
+	}
+
+	defer db.Close()
+
+	mux, err := newMux(db)
+
+	if err != nil {
+		return err
+	}
+
 	fmt.Println("JWT REST API (RS256) запущен на http://localhost:8002")
-	log.Fatal(http.ListenAndServe("127.0.0.1:8002", mux))
+	return http.ListenAndServe("127.0.0.1:8002", mux)
 }

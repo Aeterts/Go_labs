@@ -56,6 +56,20 @@ go run ./task4_tls/server
 
 ## 5. JWT и роли
 
+У заданий 5 и 6 общие CRUD-обработчики в `internal/users`. Оба сервера
+работают с существующей PostgreSQL, базой `lab08b` на `127.0.0.1:5432`
+и таблицей `users`. Изменения записей видны во всех лабораторных,
+которые используют эту таблицу.
+
+Если существующий контейнер PostgreSQL остановлен, запустите его.
+
+```powershell
+docker start lab08-postgres
+docker exec lab08-postgres pg_isready -U postgres -d lab08b
+```
+
+Запустите сервер задания 5.
+
 ```powershell
 go run ./task5_jwt_api
 ```
@@ -66,14 +80,14 @@ go run ./task5_jwt_api
 $base = 'http://127.0.0.1:8002'
 $login = Invoke-RestMethod "$base/login" -Method Post -ContentType 'application/json' -Body '{"username":"user","password":"user123"}'
 $headers = @{ Authorization = "Bearer $($login.token)" }
-Invoke-RestMethod "$base/profile" -Headers $headers
+Invoke-RestMethod "$base/users?page=1&limit=5" -Headers $headers
 ```
 
-Токен подписан RS256 и действует час. `GET /profile` доступен обеим ролям,
-`GET /admin` — только роли `admin`. Для входа администратора используйте
-`admin` и `admin123`. При обращении к защищённому маршруту без действительного
-токена сервер возвращает `401`. Если у токена нет нужной роли, ответ — `403`.
-Проверки этих сценариев находятся в `TestRolesAndTokens`.
+Токен подписан RS256 и действует час. Обе роли могут читать список
+`GET /users` и запись `GET /users/{id}`. Создание, обновление и удаление
+доступны роли `admin`. Для входа администратора используйте `admin` и
+`admin123`. Без действительного токена сервер возвращает `401`. Попытка
+изменить данные с ролью `user` возвращает `403`.
 
 ## 6. Сессии и защита от CSRF
 
@@ -86,12 +100,13 @@ go run ./task6_csrf_sessions
 ```powershell
 $base = 'http://127.0.0.1:8003'
 $login = Invoke-RestMethod "$base/login" -Method Post -ContentType 'application/json' -Body '{"username":"admin","password":"admin123"}' -SessionVariable lab10Session
-Invoke-RestMethod "$base/profile" -WebSession $lab10Session
-Invoke-RestMethod "$base/transfer" -Method Post -WebSession $lab10Session -ContentType 'application/json' -Body '{"amount":10}' -Headers @{ 'X-CSRF-Token' = $login.csrf_token }
+Invoke-RestMethod "$base/users" -WebSession $lab10Session
+Invoke-RestMethod "$base/users" -Method Post -WebSession $lab10Session -ContentType 'application/json' -Body '{"name":"Учебный пользователь","age":20}' -Headers @{ 'X-CSRF-Token' = $login.csrf_token }
 ```
 
 При входе сервер выдаёт cookie `session_id` с `HttpOnly` и отдельный CSRF-токен
-в JSON. Сессия действует 30 минут. Для `POST /transfer` нужны и cookie, и
+в JSON. Сессия действует 30 минут. Для чтения достаточно cookie.
+Для `POST /users`, `PUT /users/{id}` и `DELETE /users/{id}` также нужен
 заголовок `X-CSRF-Token` со значением из этой сессии. Без сессии сервер
 возвращает `401`, с сессией и отсутствующим или неверным токеном — `403`.
 
