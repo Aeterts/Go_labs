@@ -24,7 +24,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var random [24]byte
+	var random [18]byte
 
 	if _, err := rand.Read(random[:]); err != nil {
 		log.Println("Ошибка генерации токена:", err)
