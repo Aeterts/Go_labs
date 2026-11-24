@@ -61,7 +61,6 @@ func main() {
 	fmt.Println("Сообщение:", string(message))
 	fmt.Println("Подпись PSS (base64):", base64.StdEncoding.EncodeToString(signature))
 
-	// Получатель проверяет сообщение и подпись открытым ключом из файла.
 	data, err := os.ReadFile(publicPath)
 
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"fmt"
+	"log"
 	"math/big"
 	"net"
 	"os"
@@ -15,116 +16,103 @@ import (
 
 const certDir = "task4_tls/certs/"
 
-func writePEM(path, blockType string, bytes []byte, mode os.FileMode) {
-	data := pem.EncodeToMemory(&pem.Block{Type: blockType, Bytes: bytes})
-
-	if err := os.WriteFile(certDir+path, data, mode); err != nil {
-		panic(err)
-	}
-}
-
-func writePrivateKey(path string, key ed25519.PrivateKey) {
-	bytes, err := x509.MarshalPKCS8PrivateKey(key)
-
-	if err != nil {
-		panic(err)
-	}
-
-	writePEM(path, "PRIVATE KEY", bytes, 0600)
-}
-
-func newSerial() *big.Int {
-	limit := new(big.Int).Lsh(big.NewInt(1), 128)
-	n, err := rand.Int(rand.Reader, limit)
-
-	if err != nil {
-		panic(err)
-	}
-
-	return n.Add(n, big.NewInt(1))
-}
-
 func main() {
 	if err := os.MkdirAll(certDir, 0700); err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	caPub, caPriv, err := ed25519.GenerateKey(rand.Reader)
+	caCert, caKey := createCA()
+
+	server := newCertificate("localhost")
+	server.DNSNames = []string{"localhost"}
+	server.IPAddresses = []net.IP{net.ParseIP("127.0.0.1")}
+	server.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}
+
+	issueCertificate("server", server, caCert, caKey)
+
+	client := newCertificate("lab10-client")
+	client.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}
+
+	issueCertificate("client", client, caCert, caKey)
+
+	fmt.Println("Сертификаты и ключи сохранены в", certDir)
+}
+
+func createCA() (*x509.Certificate, ed25519.PrivateKey) {
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
 
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	caTemplate := &x509.Certificate{
-		SerialNumber:          newSerial(),
-		Subject:               pkix.Name{CommonName: "Lab10 Test CA (Ed25519)"},
-		NotBefore:             time.Now(),
-		NotAfter:              time.Now().Add(10 * 365 * 24 * time.Hour),
-		IsCA:                  true,
-		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,
-		BasicConstraintsValid: true,
-	}
-	caCertBytes, err := x509.CreateCertificate(rand.Reader, caTemplate, caTemplate, caPub, caPriv)
+	template := newCertificate("Lab10 Test CA (Ed25519)")
+	template.IsCA = true
+	template.BasicConstraintsValid = true
+	template.KeyUsage |= x509.KeyUsageCertSign
+
+	certBytes, err := x509.CreateCertificate(rand.Reader, template, template, publicKey, privateKey)
 
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	writePEM("ca.pem", "CERTIFICATE", caCertBytes, 0644)
-
-	caCert, err := x509.ParseCertificate(caCertBytes)
+	cert, err := x509.ParseCertificate(certBytes)
 
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	serverPub, serverPriv, err := ed25519.GenerateKey(rand.Reader)
+	writePEM("ca.pem", "CERTIFICATE", certBytes, 0644)
+
+	return cert, privateKey
+}
+
+func issueCertificate(name string, template, caCert *x509.Certificate, caKey ed25519.PrivateKey) {
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
 
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 
-	serverTemplate := &x509.Certificate{
-		SerialNumber: newSerial(),
-		Subject:      pkix.Name{CommonName: "localhost"},
-		NotBefore:    time.Now(),
-		NotAfter:     time.Now().Add(10 * 365 * 24 * time.Hour),
+	certBytes, err := x509.CreateCertificate(rand.Reader, template, caCert, publicKey, caKey)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	keyBytes, err := x509.MarshalPKCS8PrivateKey(privateKey)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	writePEM(name+".pem", "CERTIFICATE", certBytes, 0644)
+	writePEM(name+".key", "PRIVATE KEY", keyBytes, 0600)
+}
+
+func newCertificate(name string) *x509.Certificate {
+	limit := new(big.Int).Lsh(big.NewInt(1), 128)
+	serial, err := rand.Int(rand.Reader, limit)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	now := time.Now()
+
+	return &x509.Certificate{
+		SerialNumber: serial.Add(serial, big.NewInt(1)),
+		Subject:      pkix.Name{CommonName: name},
+		NotBefore:    now,
+		NotAfter:     now.Add(10 * 365 * 24 * time.Hour),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		DNSNames:     []string{"localhost"},
-		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1")},
 	}
-	serverCertBytes, err := x509.CreateCertificate(rand.Reader, serverTemplate, caCert, serverPub, caPriv)
+}
 
-	if err != nil {
-		panic(err)
+func writePEM(name, blockType string, data []byte, mode os.FileMode) {
+	encoded := pem.EncodeToMemory(&pem.Block{Type: blockType, Bytes: data})
+
+	if err := os.WriteFile(certDir+name, encoded, mode); err != nil {
+		log.Fatal(err)
 	}
-
-	writePEM("server.pem", "CERTIFICATE", serverCertBytes, 0644)
-	writePrivateKey("server.key", serverPriv)
-
-	clientPub, clientPriv, err := ed25519.GenerateKey(rand.Reader)
-
-	if err != nil {
-		panic(err)
-	}
-
-	clientTemplate := &x509.Certificate{
-		SerialNumber: newSerial(),
-		Subject:      pkix.Name{CommonName: "lab10-client"},
-		NotBefore:    time.Now(),
-		NotAfter:     time.Now().Add(10 * 365 * 24 * time.Hour),
-		KeyUsage:     x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
-	}
-	clientCertBytes, err := x509.CreateCertificate(rand.Reader, clientTemplate, caCert, clientPub, caPriv)
-
-	if err != nil {
-		panic(err)
-	}
-
-	writePEM("client.pem", "CERTIFICATE", clientCertBytes, 0644)
-	writePrivateKey("client.key", clientPriv)
-
-	fmt.Println("Ed25519-сертификаты сгенерированы в task4_tls/certs/: ca.pem, server.pem+key, client.pem+key")
 }
