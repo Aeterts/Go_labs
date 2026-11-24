@@ -1,0 +1,103 @@
+# Лабораторная работа 10. Криптография и безопасность
+
+Команды выполняются из папки `Go_labs/lab10`. Нужна Go 1.22 или новее.
+Для заданий 4–6 сервер запускается в отдельном терминале.
+
+## 1. Хэширование и проверка целостности
+
+```powershell
+go run ./task1_hashing
+```
+
+Выберите SHA-256, MD5 или SHA-512. Программа вычислит хэш строки, а затем
+сравнит его с введённым эталоном. Для строки `abc` и SHA-256 эталон равен
+`ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
+MD5 включён для демонстрации алгоритмов. Для проверки целостности, где
+данные может намеренно изменить третья сторона, используйте доверенный
+эталон SHA-256 или SHA-512.
+
+## 2. Шифрование AES
+
+```powershell
+go run ./task2_aes
+```
+
+В режиме `1` введите ключ AES в hex и текст. Программа выдаёт nonce и
+шифротекст AES-GCM одной строкой в hex. Запустите программу снова и выберите
+режим `2`, затем введите тот же ключ и полученную строку. При изменении
+зашифрованных данных или использовании другого ключа проверка GCM завершится
+ошибкой. Для демонстрации подойдёт ключ `00112233445566778899aabbccddeeff`
+(16 байт в hex).
+
+## 3. Цифровая подпись RSA
+
+```powershell
+go run ./task3_rsa_signing
+```
+
+Программа сохраняет пару ключей в `rsa-keys-*/private.pem` и
+`rsa-keys-*/public.pem`. Отправитель подписывает сообщение закрытым ключом
+с помощью RSA-PSS и SHA-256. Получатель читает открытый ключ из PEM-файла
+и проверяет сообщение вместе с подписью. Программа показывает успешную
+проверку исходного сообщения и отклонение изменённого.
+
+## 4. TCP с взаимной TLS-аутентификацией
+
+```powershell
+go run ./task4_tls/gencerts
+go run ./task4_tls/server
+```
+
+Во втором терминале из той же папки выполните `go run ./task4_tls/client` и
+введите строку. Клиент проверит сертификат сервера для `localhost`, сервер
+потребует и проверит клиентский сертификат. После рукопожатия сервер вернёт
+`OK: <сообщение>`, как TCP-сервер из седьмой лабораторной. Генератор создаёт
+сертификаты и ключи в `task4_tls/certs/`.
+
+## 5. JWT и роли
+
+```powershell
+go run ./task5_jwt_api
+```
+
+Во втором терминале выполните:
+
+```powershell
+$base = 'http://127.0.0.1:8002'
+$login = Invoke-RestMethod "$base/login" -Method Post -ContentType 'application/json' -Body '{"username":"user","password":"user123"}'
+$headers = @{ Authorization = "Bearer $($login.token)" }
+Invoke-RestMethod "$base/profile" -Headers $headers
+```
+
+Токен подписан RS256 и действует час. `GET /profile` доступен обеим ролям,
+`GET /admin` — только роли `admin`. Для входа администратора используйте
+`admin` и `admin123`. При обращении к защищённому маршруту без действительного
+токена сервер возвращает `401`. Если у токена нет нужной роли, ответ — `403`.
+Проверки этих сценариев находятся в `TestRolesAndTokens`.
+
+## 6. Сессии и защита от CSRF
+
+```powershell
+go run ./task6_csrf_sessions
+```
+
+Во втором терминале выполните:
+
+```powershell
+$base = 'http://127.0.0.1:8003'
+$login = Invoke-RestMethod "$base/login" -Method Post -ContentType 'application/json' -Body '{"username":"admin","password":"admin123"}' -SessionVariable lab10Session
+Invoke-RestMethod "$base/profile" -WebSession $lab10Session
+Invoke-RestMethod "$base/transfer" -Method Post -WebSession $lab10Session -ContentType 'application/json' -Body '{"amount":10}' -Headers @{ 'X-CSRF-Token' = $login.csrf_token }
+```
+
+При входе сервер выдаёт cookie `session_id` с `HttpOnly` и отдельный CSRF-токен
+в JSON. Сессия действует 30 минут. Для `POST /transfer` нужны и cookie, и
+заголовок `X-CSRF-Token` со значением из этой сессии. Без сессии сервер
+возвращает `401`, с сессией и отсутствующим или неверным токеном — `403`.
+
+## Тесты
+
+```powershell
+go test ./... -v -count=1
+go vet ./...
+```
