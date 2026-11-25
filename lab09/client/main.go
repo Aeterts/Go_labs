@@ -114,7 +114,7 @@ func (c *console) run() {
 		case 5:
 			c.remove()
 		default:
-			fmt.Println("Нужен номер пункта меню")
+			fmt.Println("Нужен номер пунктика меню")
 		}
 	}
 }
