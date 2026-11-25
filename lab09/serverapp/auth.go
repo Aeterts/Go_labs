@@ -18,7 +18,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if credentials.Username != "admin" || credentials.Password != "admin123" {
+	if credentials.Username != "admin" || credentials.Password != "1" {
 		respondError(w, http.StatusUnauthorized, "неверный логин или пароль")
 
 		return
