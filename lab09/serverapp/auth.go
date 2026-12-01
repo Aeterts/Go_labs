@@ -58,7 +58,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 
 	h.sessions.Store(token, userID)
 	w.Header().Set("Cache-Control", "no-store")
-	respondJSON(w, http.StatusOK, map[string]string{"token": token})
+	respondJSON(w, http.StatusOK, map[string]any{"token": token, "is_admin": userID == 0})
 }
 
 func (h *handler) requireAuth(next http.HandlerFunc, adminOnly bool) http.HandlerFunc {

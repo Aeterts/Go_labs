@@ -26,6 +26,7 @@ type Client struct {
 	baseURL string
 	http    *http.Client
 	token   string
+	isAdmin bool
 }
 
 func NewClient(baseURL string) *Client {
@@ -92,9 +93,11 @@ func (c *Client) do(method, path string, body, out any) error {
 
 func (c *Client) Login(username, password string) error {
 	c.token = ""
+	c.isAdmin = false
 
 	var result struct {
-		Token string `json:"token"`
+		Token   string `json:"token"`
+		IsAdmin bool   `json:"is_admin"`
 	}
 
 	body := map[string]string{"username": username, "password": password}
@@ -108,6 +111,7 @@ func (c *Client) Login(username, password string) error {
 	}
 
 	c.token = result.Token
+	c.isAdmin = result.IsAdmin
 
 	return nil
 }

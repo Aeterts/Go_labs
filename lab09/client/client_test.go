@@ -141,6 +141,11 @@ func TestDatabaseUserLogin(t *testing.T) {
 		t.Fatalf("пользователь с токеном не смог прочитать запись: %+v, %v", found, err)
 	}
 
+	_, err = client.AddUser("Иван", 30)
+	expectStatus(t, err, http.StatusForbidden)
+	_, err = client.UpdateUser(user.ID, "Иван", 30)
+	expectStatus(t, err, http.StatusForbidden)
+	expectStatus(t, client.DeleteUser(user.ID), http.StatusForbidden)
 	expectStatus(t, client.CreateAccount(user.ID, "another", "test-password"), http.StatusForbidden)
 
 	if err := admin.DeleteUser(user.ID); err != nil {

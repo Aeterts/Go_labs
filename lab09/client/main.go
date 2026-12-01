@@ -77,6 +77,12 @@ func (c *console) run() {
 
 	fmt.Println("Вход выполнен успешно!")
 
+	if !c.client.isAdmin {
+		c.userMenu()
+
+		return
+	}
+
 	for {
 		fmt.Println("\n=== Менюшечка ===")
 		fmt.Println("1. Список пользователей")
@@ -119,6 +125,20 @@ func (c *console) run() {
 		default:
 			fmt.Println("Нужен номер пунктика меню")
 		}
+	}
+}
+
+func (c *console) userMenu() {
+	for {
+		fmt.Println("\nМенюшечка для пользователя будет... Когда ни будь. . .")
+		fmt.Println("0. Выход")
+
+		text, ok := c.prompt("Какой пункт делаем: ")
+		if !ok || text == "0" {
+			return
+		}
+
+		fmt.Println("Нужен номер пунктика меню")
 	}
 }
 
