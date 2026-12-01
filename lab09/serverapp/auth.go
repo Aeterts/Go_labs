@@ -2,24 +2,45 @@ package serverapp
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
-	var credentials struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-	}
+	var data credentials
 
-	if !readJSON(w, r, &credentials) {
+	if !readJSON(w, r, &data) {
 		return
 	}
 
-	if credentials.Username != "admin" || credentials.Password != "1" {
-		respondError(w, http.StatusUnauthorized, "неверный логин или пароль")
+	username := strings.TrimSpace(data.Username)
+	userID := 0
+	var valid bool
+
+	if username == "admin" {
+		valid = data.Password == "1"
+	} else if username != "" && len(data.Password) > 0 && len(data.Password) <= 72 {
+		var hash string
+		err := h.db.QueryRowContext(r.Context(),
+			"SELECT user_id, password_hash FROM user_accounts WHERE username = $1", username).Scan(&userID, &hash)
+
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			respondDBError(w, err)
+
+			return
+		}
+
+		valid = err == nil && bcrypt.CompareHashAndPassword([]byte(hash), []byte(data.Password)) == nil
+	}
+
+	if !valid {
+		respondUnauthorized(w, "неверный логин или пароль")
 
 		return
 	}
@@ -35,24 +56,54 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 
 	token := base64.RawURLEncoding.EncodeToString(random[:])
 
-	h.sessions.Store(token, credentials.Username)
+	h.sessions.Store(token, userID)
 	w.Header().Set("Cache-Control", "no-store")
 	respondJSON(w, http.StatusOK, map[string]string{"token": token})
 }
 
-func (h *handler) requireAuth(next http.HandlerFunc) http.HandlerFunc {
+func (h *handler) requireAuth(next http.HandlerFunc, adminOnly bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+		value, ok := h.sessions.Load(token)
 
-		if strings.EqualFold(scheme, "Bearer") {
-			if _, ok := h.sessions.Load(token); ok {
-				next(w, r)
+		if !strings.EqualFold(scheme, "Bearer") || !ok {
+			respondUnauthorized(w, "требуется авторизация")
+
+			return
+		}
+
+		userID := value.(int)
+
+		if userID != 0 {
+			var exists bool
+			err := h.db.QueryRowContext(r.Context(),
+				"SELECT EXISTS (SELECT 1 FROM user_accounts WHERE user_id = $1)", userID).Scan(&exists)
+
+			if err != nil {
+				respondDBError(w, err)
+
+				return
+			}
+
+			if !exists {
+				h.sessions.Delete(token)
+				respondUnauthorized(w, "требуется авторизация")
+
+				return
+			}
+
+			if adminOnly {
+				respondError(w, http.StatusForbidden, "требуются права администратора")
 
 				return
 			}
 		}
 
-		w.Header().Set("WWW-Authenticate", "Bearer")
-		respondError(w, http.StatusUnauthorized, "требуется авторизация")
+		next(w, r)
 	}
+}
+
+func respondUnauthorized(w http.ResponseWriter, message string) {
+	w.Header().Set("WWW-Authenticate", "Bearer")
+	respondError(w, http.StatusUnauthorized, message)
 }

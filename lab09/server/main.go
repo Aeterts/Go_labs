@@ -36,8 +36,8 @@ func run() error {
 		return fmt.Errorf("не удалось подключиться к PostgreSQL: %w", err)
 	}
 
-	if _, err := db.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS users "+serverapp.UserTable); err != nil {
-		return fmt.Errorf("не удалось подготовить таблицу users: %w", err)
+	if err := serverapp.PrepareTables(ctx, db); err != nil {
+		return err
 	}
 
 	server := &http.Server{

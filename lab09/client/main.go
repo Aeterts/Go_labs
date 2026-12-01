@@ -84,6 +84,7 @@ func (c *console) run() {
 		fmt.Println("3. Добавить пользователя")
 		fmt.Println("4. Обновить пользователя")
 		fmt.Println("5. Удалить пользователя")
+		fmt.Println("6. Назначить логин и пароль (для администратора)")
 		fmt.Println("0. Выход")
 
 		text, ok := c.prompt("Какой пункт делаем: ")
@@ -113,6 +114,8 @@ func (c *console) run() {
 			c.update()
 		case 5:
 			c.remove()
+		case 6:
+			c.createAccount()
 		default:
 			fmt.Println("Нужен номер пунктика меню")
 		}
@@ -248,4 +251,32 @@ func (c *console) remove() {
 	}
 
 	fmt.Println("Пользователь удалён")
+}
+
+func (c *console) createAccount() {
+	id, ok := c.promptPositiveInt("ID пользователя: ")
+
+	if !ok {
+		return
+	}
+
+	username, ok := c.prompt("Логин: ")
+
+	if !ok {
+		return
+	}
+
+	password, ok := c.prompt("Пароль: ")
+
+	if !ok {
+		return
+	}
+
+	if err := c.client.CreateAccount(id, username, password); err != nil {
+		fmt.Println("Ошибка:", err)
+
+		return
+	}
+
+	fmt.Println("Учётная запись создана")
 }

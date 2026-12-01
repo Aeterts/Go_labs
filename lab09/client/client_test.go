@@ -60,7 +60,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	config.RuntimeParams["search_path"] = schema
 	db := stdlib.OpenDB(*config)
 	t.Cleanup(func() { db.Close() })
-	if _, err := db.ExecContext(ctx, "CREATE TABLE users "+serverapp.UserTable); err != nil {
+	if err := serverapp.PrepareTables(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 
@@ -92,12 +92,12 @@ func TestAuthentication(t *testing.T) {
 	expectStatus(t, err, http.StatusUnauthorized)
 	expectStatus(t, client.Login("admin", "неверный"), http.StatusUnauthorized)
 
-	if err := client.Login("admin", "admin123"); err != nil {
+	if err := client.Login("admin", "1"); err != nil {
 		t.Fatal(err)
 	}
 	token := client.token
 
-	if err := client.Login("admin", "admin123"); err != nil {
+	if err := client.Login("admin", "1"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -106,11 +106,57 @@ func TestAuthentication(t *testing.T) {
 	}
 }
 
+func TestDatabaseUserLogin(t *testing.T) {
+	server := newTestServer(t)
+	admin := NewClient(server.URL)
+	client := NewClient(server.URL)
+
+	if err := admin.Login("admin", "1"); err != nil {
+		t.Fatal(err)
+	}
+
+	user, err := admin.AddUser("Олег", 28)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expectStatus(t, client.Login("oleg", "test-password"), http.StatusUnauthorized)
+	expectStatus(t, admin.CreateAccount(user.ID+1, "missing", "test-password"), http.StatusNotFound)
+
+	if err := admin.CreateAccount(user.ID, "oleg", "test-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	expectStatus(t, admin.CreateAccount(user.ID, "another", "test-password"), http.StatusConflict)
+	expectStatus(t, client.Login("oleg", "wrong-password"), http.StatusUnauthorized)
+
+	if err := client.Login("oleg", "test-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	found, err := client.GetUser(user.ID)
+
+	if err != nil || found != user {
+		t.Fatalf("пользователь с токеном не смог прочитать запись: %+v, %v", found, err)
+	}
+
+	expectStatus(t, client.CreateAccount(user.ID, "another", "test-password"), http.StatusForbidden)
+
+	if err := admin.DeleteUser(user.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = client.ListUsers(nil)
+	expectStatus(t, err, http.StatusUnauthorized)
+	expectStatus(t, client.Login("oleg", "test-password"), http.StatusUnauthorized)
+}
+
 func TestFullCRUDFlow(t *testing.T) {
 	server := newTestServer(t)
 	client := NewClient(server.URL)
 
-	if err := client.Login("admin", "admin123"); err != nil {
+	if err := client.Login("admin", "1"); err != nil {
 		t.Fatal(err)
 	}
 	_, err := client.AddUser("Олег", 201)
@@ -172,7 +218,7 @@ func TestConcurrentClients(t *testing.T) {
 			defer wg.Done()
 			client := NewClient(server.URL)
 
-			if err := client.Login("admin", "admin123"); err != nil {
+			if err := client.Login("admin", "1"); err != nil {
 				errs <- err
 
 				return
@@ -191,7 +237,7 @@ func TestConcurrentClients(t *testing.T) {
 
 	client := NewClient(server.URL)
 
-	if err := client.Login("admin", "admin123"); err != nil {
+	if err := client.Login("admin", "1"); err != nil {
 		t.Fatal(err)
 	}
 	page, err := client.ListUsers(nil)

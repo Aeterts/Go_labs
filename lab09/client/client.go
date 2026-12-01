@@ -165,3 +165,10 @@ func (c *Client) UpdateUser(id int, name string, age int) (serverapp.User, error
 func (c *Client) DeleteUser(id int) error {
 	return c.do(http.MethodDelete, "/users/"+strconv.Itoa(id), nil, nil)
 }
+
+func (c *Client) CreateAccount(id int, username, password string) error {
+	path := "/users/" + strconv.Itoa(id) + "/account"
+	body := map[string]string{"username": username, "password": password}
+
+	return c.do(http.MethodPost, path, body, nil)
+}
