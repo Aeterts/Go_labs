@@ -6,7 +6,7 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
-	"encoding/base64"
+	"encoding/json"
 	"encoding/pem"
 	"fmt"
 	"log"
@@ -14,17 +14,45 @@ import (
 	"path/filepath"
 )
 
+type signedMessage struct {
+	Message   string `json:"message"`
+	Signature []byte `json:"signature"`
+}
+
 func main() {
-	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
-
-	if err != nil {
-		log.Fatal("Ошибка генерации ключей: ", err)
-	}
-
 	dir, err := os.MkdirTemp(".", "rsa-keys-")
 
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	if err := send(dir, "Подтверждаю перевод 1000 рублей"); err != nil {
+		log.Fatal("Ошибка отправки: ", err)
+	}
+
+	if err := receive(dir); err != nil {
+		log.Fatal("Ошибка проверки: ", err)
+	}
+}
+
+func send(dir, message string) error {
+	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+
+	if err != nil {
+		return err
+	}
+
+	hash := sha256.Sum256([]byte(message))
+	signature, err := rsa.SignPSS(rand.Reader, privateKey, crypto.SHA256, hash[:], nil)
+
+	if err != nil {
+		return err
+	}
+
+	data, err := json.MarshalIndent(signedMessage{Message: message, Signature: signature}, "", "  ")
+
+	if err != nil {
+		return err
 	}
 
 	privatePEM := pem.EncodeToMemory(&pem.Block{
@@ -35,63 +63,65 @@ func main() {
 	})
 	privatePath := filepath.Join(dir, "private.pem")
 	publicPath := filepath.Join(dir, "public.pem")
+	messagePath := filepath.Join(dir, "message.json")
 
 	if err := os.WriteFile(privatePath, privatePEM, 0600); err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	if err := os.WriteFile(publicPath, publicPEM, 0644); err != nil {
-		log.Fatal(err)
+		return err
 	}
 
-	fmt.Println("Ключи сохранены в", privatePath, "и", publicPath)
-
-	message := []byte("Подтверждаю перевод 1000 рублей")
-	hash := sha256.Sum256(message)
-
-	opts := &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthAuto, Hash: crypto.SHA256}
-	signature, err := rsa.SignPSS(rand.Reader, privateKey, crypto.SHA256, hash[:], opts)
-
-	if err != nil {
-		fmt.Println("Ошибка подписи:", err)
-
-		return
+	if err := os.WriteFile(messagePath, data, 0644); err != nil {
+		return err
 	}
 
-	fmt.Println("Сообщение:", string(message))
-	fmt.Println("Подпись PSS (base64):", base64.StdEncoding.EncodeToString(signature))
+	fmt.Println("Отправитель сохранил закрытый ключ в", privatePath)
+	fmt.Println("Отправитель передал получателю", publicPath, "и", messagePath)
 
-	data, err := os.ReadFile(publicPath)
+	return nil
+}
+
+func receive(dir string) error {
+	data, err := os.ReadFile(filepath.Join(dir, "public.pem"))
 
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	block, _ := pem.Decode(data)
 
 	if block == nil || block.Type != "RSA PUBLIC KEY" {
-		log.Fatal("Некорректный PEM открытого ключа")
+		return fmt.Errorf("некорректный PEM открытого ключа")
 	}
 
 	publicKey, err := x509.ParsePKCS1PublicKey(block.Bytes)
 
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
-	if err := rsa.VerifyPSS(publicKey, crypto.SHA256, hash[:], signature, opts); err != nil {
-		fmt.Println("Подпись НЕ подтверждена:", err)
-	} else {
-		fmt.Println("Подпись подтверждена открытым ключом — сообщение подлинно")
+	data, err = os.ReadFile(filepath.Join(dir, "message.json"))
+
+	if err != nil {
+		return err
 	}
 
-	fmt.Println("\n--- Проверка на подделанном сообщении ---")
-	tampered := []byte("Подтверждаю перевод 9000 рублей")
-	tamperedHash := sha256.Sum256(tampered)
+	var message signedMessage
 
-	if err := rsa.VerifyPSS(publicKey, crypto.SHA256, tamperedHash[:], signature, opts); err != nil {
-		fmt.Println("Подпись корректно отклонена для изменённого сообщения:", err)
-	} else {
-		fmt.Println("ОШИБКА: подпись подтверждена для изменённого сообщения")
+	if err := json.Unmarshal(data, &message); err != nil {
+		return err
 	}
+
+	hash := sha256.Sum256([]byte(message.Message))
+
+	if err := rsa.VerifyPSS(publicKey, crypto.SHA256, hash[:], message.Signature, nil); err != nil {
+		return fmt.Errorf("подпись не подтверждена: %w", err)
+	}
+
+	fmt.Println("Получатель подтвердил подпись")
+	fmt.Println("Полученное сообщение:", message.Message)
+
+	return nil
 }
