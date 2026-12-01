@@ -79,7 +79,6 @@ func expectStatus(t *testing.T, err error, status int) {
 }
 
 func TestAuthentication(t *testing.T) {
-	// Эти запросы обрабатываются без обращения к БД.
 	server := httptest.NewServer(serverapp.NewMux(nil))
 	t.Cleanup(server.Close)
 
