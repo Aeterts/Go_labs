@@ -14,6 +14,7 @@ import (
 
 func main() {
 	input := bufio.NewScanner(os.Stdin)
+
 	fmt.Print("Выберите алгоритм (1 — SHA-256, 2 — MD5, 3 — SHA-512): ")
 
 	if !input.Scan() {
@@ -41,11 +42,12 @@ func main() {
 	if !input.Scan() {
 		return
 	}
+
 	hasher.Write(input.Bytes())
+
 	digest := hex.EncodeToString(hasher.Sum(nil))
 
 	fmt.Printf("%s: %s\n", name, digest)
-
 	fmt.Printf("Введите ожидаемый %s для проверки целостности: ", name)
 
 	if !input.Scan() {
@@ -55,6 +57,6 @@ func main() {
 	if strings.EqualFold(strings.TrimSpace(input.Text()), digest) {
 		fmt.Println("Целостность подтверждена: хэши совпадают")
 	} else {
-		fmt.Println("ВНИМАНИЕ: хэши не совпадают — данные могли быть изменены")
+		fmt.Println("АААЙЙ: хэши не совпадают - данные могли быть изменены")
 	}
 }
