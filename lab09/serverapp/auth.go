@@ -61,7 +61,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, map[string]any{"token": token, "is_admin": userID == 0})
 }
 
-func (h *handler) requireAuth(next http.HandlerFunc, adminOnly bool) http.HandlerFunc {
+func (h *handler) needsAuth(next http.HandlerFunc, adminOnly bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 		value, ok := h.sessions.Load(token)
