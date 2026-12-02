@@ -45,7 +45,7 @@ func run() error {
 			return fmt.Errorf("GET /admin: %w", err)
 		}
 
-		fmt.Printf("GET /admin — %s: %d %s\n", test.label, status, http.StatusText(status))
+		fmt.Printf("GET /admin - %s: %d %s\n", test.label, status, http.StatusText(status))
 		if status != test.want {
 			return fmt.Errorf("ожидался статус %d", test.want)
 		}

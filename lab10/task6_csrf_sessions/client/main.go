@@ -85,7 +85,7 @@ func checkTransfer(client *http.Client, label, token string, want int) error {
 	}
 
 	defer resp.Body.Close()
-	fmt.Printf("POST /transfer — %s: %s\n", label, resp.Status)
+	fmt.Printf("POST /transfer - %s: %s\n", label, resp.Status)
 	if resp.StatusCode != want {
 		return fmt.Errorf("ожидался статус %d", want)
 	}
